@@ -9,9 +9,18 @@ export const FIB_ITEMS = [
   { name: '100%', level: 'level_100', description: 'Mínimo (Suporte)' }
 ];
 
-/** Opções do seletor de período do gráfico (em nº de candles de 4h). */
+/** Opções do seletor de quantidade de velas exibidas no gráfico. */
 export const CHART_RANGE_OPTIONS = [
-  { label: '24', value: 24 },
-  { label: '50', value: 50 },
-  { label: '100', value: 100 }
+  { label: '200', value: 200 },
+  { label: '500', value: 500 },
+  { label: '1000', value: 1000 }
+];
+
+/** Opções do seletor de timeframe (intervalo de cada vela, valores aceitos pela Binance). */
+export const TIMEFRAME_OPTIONS = [
+  { label: '1m', value: '1m' },
+  { label: '5m', value: '5m' },
+  { label: '15m', value: '15m' },
+  { label: '1h', value: '1h' },
+  { label: '4h', value: '4h' }
 ];

@@ -1,26 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Card, Segmented, Space } from 'antd';
+import { Card, Segmented, Space, Spin, Badge } from 'antd';
 import { LineChartOutlined } from '@ant-design/icons';
 import { createChart, CandlestickSeries, ColorType, CrosshairMode } from 'lightweight-charts';
-import { CHART_RANGE_OPTIONS } from '../constants/fibonacci';
+import { CHART_RANGE_OPTIONS, TIMEFRAME_OPTIONS } from '../constants/fibonacci';
+import { useLiveCandles } from '../hooks/useLiveCandles';
 
 const CHART_HEIGHT = 360;
 
-/** Converte os candles do backend (timestamp em ms) para o formato OHLC esperado pela lightweight-charts. */
-const toCandlestickData = (priceHistory, range) =>
-  priceHistory.slice(-range).map((candle) => ({
-    time: Math.floor(candle.timestamp / 1000),
-    open: candle.open,
-    high: candle.high,
-    low: candle.low,
-    close: candle.close
-  }));
-
-/** Gráfico de candlestick (estilo TradingView, via lightweight-charts) dos candles de 4h. */
-const CandleChart = ({ priceHistory }) => {
+/**
+ * Gráfico de candlestick (estilo TradingView, via lightweight-charts) com dados ao
+ * vivo da Binance: a vela atual é atualizada em tempo real via WebSocket, com
+ * seletores de timeframe e de quantidade de velas no histórico.
+ */
+const CandleChart = () => {
   const containerRef = useRef(null);
   const seriesRef = useRef(null);
-  const [chartRange, setChartRange] = useState(100);
+  const [timeframe, setTimeframe] = useState('5m');
+  const [chartRange, setChartRange] = useState(500);
+
+  const { candles, liveCandle, loading, connected } = useLiveCandles(timeframe, chartRange);
 
   // Cria o chart e a série de candles uma única vez.
   useEffect(() => {
@@ -54,23 +52,39 @@ const CandleChart = ({ priceHistory }) => {
     };
   }, []);
 
-  // Atualiza os dados exibidos quando o histórico ou o período selecionado mudam.
+  // Semeia o histórico sempre que o timeframe/quantidade selecionados mudam.
   useEffect(() => {
-    if (!seriesRef.current || priceHistory.length === 0) return;
-    seriesRef.current.setData(toCandlestickData(priceHistory, chartRange));
-  }, [priceHistory, chartRange]);
+    if (!seriesRef.current || candles.length === 0) return;
+    seriesRef.current.setData(candles);
+  }, [candles]);
+
+  // Atualiza a vela em formação em tempo real, conforme chega do WebSocket.
+  useEffect(() => {
+    if (!seriesRef.current || !liveCandle || candles.length === 0) return;
+    seriesRef.current.update(liveCandle);
+  }, [liveCandle, candles]);
 
   return (
     <Card
       title={
-        <Space>
+        <Space wrap>
           <LineChartOutlined />
-          <span>Visualização dos Últimos {chartRange} Candles (4H)</span>
+          <span>
+            Visualização — {chartRange} Velas ({timeframe})
+          </span>
+          <Badge status={connected ? 'success' : 'error'} text={connected ? 'Ao vivo' : 'Reconectando...'} />
         </Space>
       }
-      extra={<Segmented value={chartRange} onChange={setChartRange} options={CHART_RANGE_OPTIONS} />}
+      extra={
+        <Space wrap>
+          <Segmented value={timeframe} onChange={setTimeframe} options={TIMEFRAME_OPTIONS} />
+          <Segmented value={chartRange} onChange={setChartRange} options={CHART_RANGE_OPTIONS} />
+        </Space>
+      }
     >
-      <div ref={containerRef} style={{ width: '100%', height: CHART_HEIGHT }} />
+      <Spin spinning={loading && candles.length === 0} size="large">
+        <div ref={containerRef} style={{ width: '100%', height: CHART_HEIGHT }} />
+      </Spin>
     </Card>
   );
 };

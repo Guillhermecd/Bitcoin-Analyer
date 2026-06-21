@@ -58,7 +58,7 @@ const BitcoinAnalyzer = () => {
 
           <PositionManager data={data} />
 
-          <CandleChart priceHistory={data.priceHistory} />
+          <CandleChart />
 
           <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0' }}>
             <Button type="primary" size="large" icon={<ReloadOutlined />} loading={loading} onClick={refetch}>
